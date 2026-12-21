@@ -10,6 +10,7 @@
  * are discovered only via user reports instead of automated monitoring.
  */
 import { createHash } from "node:crypto";
+import { resolveClientIp } from "@/lib/clientIp";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 
@@ -121,10 +122,8 @@ function hashClientIp(ip: string): string {
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const contentType = req.headers.get("content-type") || "";
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-    req.headers.get("x-real-ip") ||
-    "unknown";
+  // Trusted-proxy aware: a client cannot spoof its IP via X-Forwarded-For.
+  const ip = resolveClientIp(req.headers);
 
   if (isRateLimited(ip)) {
     return NextResponse.json(
